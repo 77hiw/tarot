@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔮 塔罗占卜</title>
+<style>
+  :root {
+    --bg: #0a0a1a;
+    --card-bg: #1a1040;
+    --gold: #c9a84c;
+    --gold-light: #e8d48b;
+    --purple: #6b3fa0;
+    --purple-light: #8b5fc0;
+    --text: #d4c8e8;
+    --text-dim: #8878a8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* 星空背景 */
+  .stars {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--dur) ease-in-out infinite;
+    animation-delay: var(--delay);
+    opacity: 0;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.5); }
+  }
+
+  /* 主容器 */
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* 标题 */
+  .title {
+    font-size: 2.4em;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 6px;
+    text-shadow: 0 0 30px rgba(201,168,76,0.3);
+    letter-spacing: 4px;
+  }
+  .subtitle {
+    font-size: 0.95em;
+    color: var(--text-dim);
+    text-align: center;
+    margin-bottom: 30px;
+    letter-spacing: 2px;
+  }
+
+  /* 模式切换 */
+  .mode-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 40px;
+    border-radius: 30px;
+    overflow: hidden;
+    border: 1px solid var(--purple);
+  }
+  .mode-tab {
+    padding: 10px 28px;
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    cursor: pointer;
+    font-size: 0.95em;
+    font-family: inherit;
+    transition: all 0.3s;
+    letter-spacing: 1px;
+  }
+  .mode-tab.active {
+    background: var(--purple);
+    color: #fff;
+  }
+  .mode-tab:hover:not(.active) {
+    color: var(--gold-light);
+  }
+
+  /* 牌区 */
+  .cards-area {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+    min-height: 340px;
+    align-items: center;
+  }
+
+  /* 牌容器（翻转用） */
+  .card-scene {
+    width: 160px;
+    height: 260px;
+    perspective: 800px;
+    cursor: pointer;
+  }
+  .card-scene.small {
+    width: 130px;
+    height: 210px;
+  }
+
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    transform-style: preserve-3d;
+  }
+  .card-inner.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 20px rgba(201,168,76,0.15);
+  }
+
+  /* 牌背 */
+  .card-back {
+    background: linear-gradient(135deg, #1a1040 0%, #2d1050 50%, #1a1040 100%);
+    overflow: hidden;
+  }
+  .card-back::before {
+    content: '';
+    position: absolute;
+    inset: 10px;
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    opacity: 0.5;
+  }
+  .card-back-star {
+    font-size: 3em;
+    color: var(--gold);
+    opacity: 0.8;
+    animation: float 3s ease-in-out infinite;
+    z-index: 1;
+  }
+  .card-back-label {
+    color: var(--gold-light);
+    font-size: 0.8em;
+    letter-spacing: 2px;
+    z-index: 1;
+    margin-top: 4px;
+  }
+  .card-back:hover .card-back-star {
+    opacity: 1;
+    text-shadow: 0 0 20px var(--gold);
+  }
+  .card-back:hover {
+    box-shadow: 0 0 30px rgba(201,168,76,0.4);
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  /* 牌面 */
+  .card-front {
+    background: linear-gradient(160deg, #0f0830 0%, #1a1045 40%, #251850 100%);
+    transform: rotateY(180deg);
+    padding: 20px 14px;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+  .card-front .card-emoji {
+    font-size: 2.4em;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+  .card-front .card-name {
+    color: var(--gold);
+    font-size: 1.15em;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+    flex-shrink: 0;
+  }
+  .card-front .card-name-en {
+    color: var(--text-dim);
+    font-size: 0.7em;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+  .card-front .card-keyword {
+    color: var(--gold-light);
+    font-size: 0.85em;
+    margin-bottom: 8px;
+    text-align: center;
+    line-height: 1.5;
+    flex-shrink: 0;
+  }
+  .card-front .card-meaning {
+    color: var(--text);
+    font-size: 0.75em;
+    line-height: 1.7;
+    text-align: center;
+  }
+
+  /* 标签 */
+  .card-label {
+    color: var(--text-dim);
+    font-size: 0.8em;
+    text-align: center;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* 提示 */
+  .hint {
+    color: var(--text-dim);
+    font-size: 0.9em;
+    text-align: center;
+    margin-top: 10px;
+    letter-spacing: 1px;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  /* 重新占卜按钮 */
+  .btn-reset {
+    margin-top: 20px;
+    padding: 12px 36px;
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 0.95em;
+    font-family: inherit;
+    letter-spacing: 2px;
+    transition: all 0.3s;
+  }
+  .btn-reset:hover {
+    background: var(--gold);
+    color: var(--bg);
+    box-shadow: 0 0 20px rgba(201,168,76,0.3);
+  }
+
+  /* 解读面板（三牌模式） */
+  .reading-panel {
+    display: none;
+    width: 100%;
+    max-width: 600px;
+  }
+  .reading-panel.show {
+    display: block;
+  }
+  .reading-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+  .reading-position {
+    flex-shrink: 0;
+    width: 60px;
+    text-align: center;
+    color: var(--gold);
+    font-size: 0.85em;
+    letter-spacing: 1px;
+    padding-top: 20px;
+  }
+  .reading-text {
+    background: rgba(26,16,64,0.6);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    padding: 14px 18px;
+    flex: 1;
+  }
+  .reading-text .rn {
+    color: var(--gold);
+    font-weight: bold;
+    font-size: 0.95em;
+    letter-spacing: 1px;
+  }
+  .reading-text .rk {
+    color: var(--gold-light);
+    font-size: 0.8em;
+    margin: 4px 0;
+  }
+  .reading-text .rm {
+    color: var(--text);
+    font-size: 0.8em;
+    line-height: 1.6;
+  }
+
+  /* 底部 */
+  .footer {
+    margin-top: 50px;
+    color: var(--text-dim);
+    font-size: 0.75em;
+    text-align: center;
+    letter-spacing: 1px;
+    opacity: 0.6;
+  }
+
+  /* 响应式 */
+  @media (max-width: 520px) {
+    .card-scene { width: 110px; height: 180px; }
+    .card-scene.small { width: 100px; height: 160px; }
+    .cards-area { gap: 10px; min-height: 240px; }
+    .card-front .card-emoji { font-size: 1.8em; }
+    .card-front .card-name { font-size: 0.95em; }
+    .card-front .card-meaning { font-size: 0.68em; }
+    .title { font-size: 1.8em; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 星空背景 -->
+<div class="stars" id="stars"></div>
+
+<div class="container">
+  <h1 class="title">🔮 塔罗占卜</h1>
+  <p class="subtitle">探索命运的神秘指引</p>
+
+  <!-- 模式切换 -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('single')">单牌占卜</button>
+    <button class="mode-tab" onclick="switchMode('three')">三牌占卜</button>
+  </div>
+
+  <!-- 牌区 -->
+  <div class="cards-area" id="cardsArea"></div>
+
+  <!-- 提示文字 -->
+  <p class="hint" id="hint">点击牌背翻开，揭示你的命运</p>
+
+  <!-- 三牌解读面板 -->
+  <div class="reading-panel" id="readingPanel"></div>
+
+  <!-- 重新占卜 -->
+  <button class="btn-reset" id="btnReset" onclick="resetReading()">重新占卜</button>
+
+  <p class="footer">仅供娱乐 · 塔罗占卜 v1.0</p>
+</div>
+
+<script>
+// ========== 22 张大阿尔卡纳 ==========
+const majorArcana = [
+  {
+    id: 0, name: '愚者', nameEn: 'The Fool',
+    emoji: '🌟',
+    keyword: '新的开始 · 无限可能 · 冒险精神',
+    meaning: '愚者代表着一段全新旅程的开始。你正站在起点，前方充满未知但也充满希望。放下恐惧，相信直觉，勇敢迈出第一步。这张牌提醒你：有时候"无知"反而是一种力量，因为它让你不被过去的经验所束缚。'
+  },
+  {
+    id: 1, name: '魔术师', nameEn: 'The Magician',
+    emoji: '✨',
+    keyword: '创造力 · 技能 · 意志力',
+    meaning: '魔术师象征着你拥有实现目标所需的一切资源和能力。现在是将想法付诸行动的最佳时机。你拥有无限的创造力和坚定的意志，只要集中精力、善用工具，就能创造出你想要的结果。'
+  },
+  {
+    id: 2, name: '女祭司', nameEn: 'The High Priestess',
+    emoji: '🌙',
+    keyword: '直觉 · 潜意识 · 内在智慧',
+    meaning: '女祭司邀请你倾听内心的声音。有些答案不在逻辑和理性之中，而在你的直觉深处。静下心来，冥想或独处，你会在沉默中找到真相。这张牌也暗示着有些信息尚未到揭晓的时候，请保持耐心。'
+  },
+  {
+    id: 3, name: '皇后', nameEn: 'The Empress',
+    emoji: '👑',
+    keyword: '丰盛 · 滋养 · 母性',
+    meaning: '皇后是丰饶与美好的象征。她告诉你：现在是收获的季节，你种下的种子正在开花结果。享受生活的美好，善待自己，也善待身边的人。在感情和创造力方面，这张牌预示着温暖与繁荣。'
+  },
+  {
+    id: 4, name: '皇帝', nameEn: 'The Emperor',
+    emoji: '🏛️',
+    keyword: '权威 · 秩序 · 稳定',
+    meaning: '皇帝代表着秩序、结构和掌控力。你需要用理性和纪律来管理当前的事务。建立规则、制定计划，用坚定的态度面对挑战。这张牌提醒你：真正的力量来自于自律和责任感。'
+  },
+  {
+    id: 5, name: '教皇', nameEn: 'The Hierophant',
+    emoji: '📜',
+    keyword: '传统 · 教导 · 精神指引',
+    meaning: '教皇象征着传统智慧和灵性指引。你或许需要向导师、长辈或专业人士寻求建议。遵循已有的规则和体系会带给你安全感。这张牌也鼓励你深入探索自己的精神信仰和价值体系。'
+  },
+  {
+    id: 6, name: '恋人', nameEn: 'The Lovers',
+    emoji: '💕',
+    keyword: '爱 · 选择 · 和谐',
+    meaning: '恋人牌不仅仅是关于爱情，更关于重要的选择。你正面临一个需要从内心出发的决定。无论选择什么，都要忠于自己的价值观。在感情方面，这张牌预示着真诚的连接和心灵相通的美好关系。'
+  },
+  {
+    id: 7, name: '战车', nameEn: 'The Chariot',
+    emoji: '⚔️',
+    keyword: '胜利 · 决心 · 前进',
+    meaning: '战车代表着克服障碍、勇往直前的力量。你已经有了明确的方向，现在需要的是坚定的意志和行动力。困难会有的，但你有足够的力量战胜它们。保持专注，不要被周围的干扰所影响。'
+  },
+  {
+    id: 8, name: '力量', nameEn: 'Strength',
+    emoji: '🦁',
+    keyword: '勇气 · 耐心 · 内在力量',
+    meaning: '力量牌告诉你：真正的强大不是蛮力，而是耐心、温柔和坚韧。你可能正在面对内心的恐惧，但你有能力以柔和的方式驯服它们。对自己温柔一点，你的内在力量远比你想象的更强大。'
+  },
+  {
+    id: 9, name: '隐士', nameEn: 'The Hermit',
+    emoji: '🏔️',
+    keyword: '内省 · 独处 · 寻求真理',
+    meaning: '隐士引导你暂时从纷扰的外界退回来，转向内心深处寻找答案。独处不是逃避，而是一种深入的自我探索。花一些安静的时间思考人生的方向，你会在沉默中找到那盏照亮前路的明灯。'
+  },
+  {
+    id: 10, name: '命运之轮', nameEn: 'Wheel of Fortune',
+    emoji: '🎡',
+    keyword: '转变 · 运气 · 命运',
+    meaning: '命运之轮在转动，意味着变化正在来临。好运和机遇正向你靠近，但你也需要做好适应的准备。生活中的起伏是自然的循环，顺势而为比逆流更明智。相信命运的安排，时机到了，一切都会水到渠成。'
+  },
+  {
+    id: 11, name: '正义', nameEn: 'Justice',
+    emoji: '⚖️',
+    keyword: '公平 · 真相 · 因果',
+    meaning: '正义牌提醒你：种什么因得什么果。如果你过去做出了正确的选择，现在将收获公正的回报。如果正在面临一个决定，请基于事实和理性做出判断。法律事务和社会公正问题可能会有进展。'
+  },
+  {
+    id: 12, name: '倒吊人', nameEn: 'The Hanged Man',
+    emoji: '🙃',
+    keyword: '牺牲 · 换位思考 · 等待',
+    meaning: '倒吊人邀请你从不同的角度看待当前的处境。有时候看似"停滞"的状态其实是有意义的——它在给你时间重新审视一切。放下急切的期待，学会顺势而为，新的领悟会自然而然到来。'
+  },
+  {
+    id: 13, name: '死神', nameEn: 'Death',
+    emoji: '🦋',
+    keyword: '结束 · 蜕变 · 重生',
+    meaning: '死神牌并不可怕——它代表的是结束和新的开始。旧的一页必须翻过去，新的篇章才能展开。有些事物、关系或阶段已经完成了它们的使命，现在是时候放手，迎接蜕变和重生了。这就像毛毛虫变成蝴蝶，虽然痛苦但美丽。'
+  },
+  {
+    id: 14, name: '节制', nameEn: 'Temperance',
+    emoji: '🌊',
+    keyword: '平衡 · 调和 · 耐心',
+    meaning: '节制牌呼唤你寻找生活中的平衡和中道。不要走极端，学会调和矛盾、融合对立。这需要耐心和自我控制，但结果会是和谐与圆满。健康方面，这张牌提醒你注意身心的平衡与调养。'
+  },
+  {
+    id: 15, name: '恶魔', nameEn: 'The Devil',
+    emoji: '🔗',
+    keyword: '束缚 · 欲望 · 阴影',
+    meaning: '恶魔牌揭示了你可能被某种欲望、执念或不健康的关系所束缚。但请记住：锁链并非不可挣脱。你需要诚实地面对自己的阴影面，承认那些控制你的事物，然后你才能真正获得自由。'
+  },
+  {
+    id: 16, name: '高塔', nameEn: 'The Tower',
+    emoji: '⚡',
+    keyword: '突变 · 觉醒 · 重建',
+    meaning: '高塔代表着突如其来的改变和旧结构的崩塌。虽然过程可能令人震惊甚至痛苦，但需要倒塌的往往是不再稳固的东西。当尘埃落定，你会感谢这场风暴——因为它为你清除了障碍，让你有机会在更坚实的基础上重建。'
+  },
+  {
+    id: 17, name: '星星', nameEn: 'The Star',
+    emoji: '⭐',
+    keyword: '希望 · 疗愈 · 信心',
+    meaning: '星星是塔罗中最温柔的牌之一。在经历了风雨之后，星星为你带来了希望、疗愈和信心。相信宇宙在暗中保护着你，你所需要的一切都会在合适的时机来到你身边。保持信念，未来充满光明。'
+  },
+  {
+    id: 18, name: '月亮', nameEn: 'The Moon',
+    emoji: '🌕',
+    keyword: '幻觉 · 恐惧 · 潜意识',
+    meaning: '月亮照亮了潜意识的幽暗领域。眼前的事物可能并不像看起来那样清晰和真实。你内心的恐惧和不安可能被放大了，但请记住：它们是来指引你而非吓唬你的。相信直觉，穿越迷雾，真相终会浮现。'
+  },
+  {
+    id: 19, name: '太阳', nameEn: 'The Sun',
+    emoji: '☀️',
+    keyword: '快乐 · 成功 · 活力',
+    meaning: '太阳是塔罗中最积极的牌之一！它预示着快乐、成功和充沛的活力。一切都在朝着光明的方向发展。享受这段美好的时光，与身边的人分享你的温暖和喜悦。这更是开始新计划、新创意的绝佳时机。'
+  },
+  {
+    id: 20, name: '审判', nameEn: 'Judgement',
+    emoji: '📯',
+    keyword: '觉醒 · 清算 · 新生',
+    meaning: '审判牌呼唤你进行深刻的自省和反思。是时候审视过去的行为，从中吸取教训，然后迈向更高层次的自我。一个重要的"觉醒"时刻即将来临——你可能会突然看清很多事情，从而做出改变人生的决定。'
+  },
+  {
+    id: 21, name: '世界', nameEn: 'The World',
+    emoji: '🌍',
+    keyword: '完成 · 圆满 · 成就',
+    meaning: '世界牌象征着一个周期的圆满结束和目标的达成。你已经走过了漫长的旅途，现在是庆祝成果的时刻。这也意味着你即将开启新一轮的成长。享受这份成就感，同时准备迎接下一个美好的旅程。'
+  }
+];
+
+// ========== 全局状态 ==========
+let currentMode = 'single';
+let drawnCards = []; // { card, position }
+let allRevealed = false;
+
+// ========== 生成星空 ==========
+function createStars() {
+  const starsContainer = document.getElementById('stars');
+  const count = 120;
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    const size = Math.random() * 2.5 + 1;
+    const x = Math.random() * 100;
+    const y = Math.random() * 100;
+    const dur = Math.random() * 3 + 2;
+    const delay = Math.random() * 4;
+    html += `<div class="star" style="
+      width:${size}px; height:${size}px;
+      left:${x}%; top:${y}%;
+      --dur:${dur}s; --delay:${delay}s;
+    "></div>`;
+  }
+  starsContainer.innerHTML = html;
+}
+
+// ========== 模式切换 ==========
+function switchMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-tab').forEach((tab, i) => {
+    tab.classList.toggle('active', (i === 0 && mode === 'single') || (i === 1 && mode === 'three'));
+  });
+  resetReading();
+}
+
+// ========== 随机抽牌 ==========
+function drawCards(count) {
+  const shuffled = [...majorArcana].sort(() => Math.random() - 0.5);
+  const results = [];
+  for (let i = 0; i < count; i++) {
+    // 不加回抽牌，保证不重复
+    const card = shuffled[i];
+    const reversed = Math.random() < 0.2; // 20% 概率逆位
+    results.push({ card, reversed });
+  }
+  return results;
+}
+
+// ========== 渲染牌区 ==========
+function renderCards() {
+  const area = document.getElementById('cardsArea');
+  const hint = document.getElementById('hint');
+  const panel = document.getElementById('readingPanel');
+  const btnReset = document.getElementById('btnReset');
+
+  drawnCards = [];
+  allRevealed = false;
+  panel.classList.remove('show');
+  panel.innerHTML = '';
+  btnReset.style.display = 'none';
+
+  const count = currentMode === 'single' ? 1 : 3;
+  const positions = currentMode === 'single' ? [''] : ['过去', '现在', '未来'];
+  const sizeClass = currentMode === 'three' ? ' small' : '';
+
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    html += `
+      <div class="card-scene${sizeClass}" onclick="revealCard(${i})" id="scene${i}">
+        <div class="card-inner" id="cardInner${i}">
+          <div class="card-back">
+            <div class="card-back-star">✦</div>
+            <div class="card-back-label">塔 罗</div>
+          </div>
+          <div class="card-front" id="cardFront${i}"></div>
+        </div>
+      </div>
+      ${positions[i] ? `<div class="card-label">${positions[i]}</div>` : ''}
+    `;
+  }
+  area.innerHTML = html;
+  hint.textContent = '点击牌背翻开，揭示你的命运';
+  hint.style.display = 'block';
+}
+
+// ========== 翻开一张牌 ==========
+function revealCard(index) {
+  // 如果这张牌已经翻开了，忽略
+  if (drawnCards[index]) return;
+
+  // 第一次翻牌时，抽取所有牌
+  if (drawnCards.length === 0) {
+    const count = currentMode === 'single' ? 1 : 3;
+    drawnCards = drawCards(count);
+  }
+
+  const { card, reversed } = drawnCards[index];
+  const inner = document.getElementById('cardInner' + index);
+  const front = document.getElementById('cardFront' + index);
+
+  // 填充牌面内容
+  front.innerHTML = `
+    <div class="card-emoji">${card.emoji}</div>
+    <div class="card-name">${card.name}${reversed ? ' (逆位)' : ''}</div>
+    <div class="card-name-en">${card.nameEn}</div>
+    <div class="card-keyword">${reversed ? '逆位 · ' + getReversedKeyword(card) : card.keyword}</div>
+    <div class="card-meaning">${reversed ? getReversedMeaning(card) : card.meaning}</div>
+  `;
+
+  // 翻转动画
+  inner.classList.add('flipped');
+
+  // 检查是否全部翻开
+  const count = currentMode === 'single' ? 1 : 3;
+  const allFlipped = document.querySelectorAll('.card-inner.flipped').length === count;
+
+  if (allFlipped) {
+    allRevealed = true;
+    document.getElementById('hint').style.display = 'none';
+    document.getElementById('btnReset').style.display = 'inline-block';
+
+    // 三牌模式显示解读面板
+    if (currentMode === 'three') {
+      showReadingPanel();
+    }
+  }
+}
+
+// ========== 逆位关键词 ==========
+function getReversedKeyword(card) {
+  const map = {
+    '愚者': '鲁莽 · 犹豫 · 不考虑后果',
+    '魔术师': '滥用才能 · 欺骗 · 计划受阻',
+    '女祭司': '忽视直觉 · 隐藏的秘密 · 情绪封闭',
+    '皇后': '依赖 · 缺乏创造力 · 忽视自我',
+    '皇帝': '专制 · 缺乏自律 · 失控',
+    '教皇': '叛逆 · 僵化 · 盲目追随',
+    '恋人': '不和谐 · 错误选择 · 分离',
+    '战车': '失控 · 方向错误 · 失败',
+    '力量': '软弱 · 失控 · 缺乏信心',
+    '隐士': '孤独 · 逃避 · 过度谨慎',
+    '命运之轮': '厄运 · 阻碍 · 无力感',
+    '正义': '不公 · 逃避责任 · 偏见',
+    '倒吊人': '徒劳牺牲 · 固执 · 停滞',
+    '死神': '抗拒改变 · 停滞不前 · 恐惧',
+    '节制': '失衡 · 过度 · 冲突',
+    '恶魔': '解脱 · 觉醒 · 摆脱束缚',
+    '高塔': '逃避改变 · 更大的崩塌 · 恐惧',
+    '星星': '绝望 · 缺乏信心 · 疲惫',
+    '月亮': '恐惧消散 · 真相浮现 · 清晰',
+    '太阳': '暂时阴霾 · 延迟的喜悦 · 缺乏活力',
+    '审判': '逃避自省 · 遗憾 · 停滞',
+    '世界': '未完成 · 延迟 · 不圆满'
+  };
+  return map[card.name] || card.keyword;
+}
+
+function getReversedMeaning(card) {
+  const map = {
+    '愚者': '逆位的愚者提醒你不要因一时冲动而忽视风险。也许你正在犹豫不决，害怕迈出第一步。审视你的计划是否足够周全，但不要让过度思考阻碍了行动。',
+    '魔术师': '你拥有能力，但可能存在滥用或方向错误的问题。检查你正在使用的手段是否得当，确保你的动机是纯粹的。',
+    '女祭司': '你可能忽视了内心的声音，过于依赖外部信息。花时间独处、倾听直觉，有些藏在表面之下的信息等待被你发现。',
+    '皇后': '可能需要更多关注自己的内在需求，而不是一味为他人付出。创造力受阻时，给自己一些空间和时间去滋养灵感。',
+    '皇帝': '权威和秩序可能变为专制或失控。审视你与他人的关系是否过于强势，或者你是否缺乏必要的自律和规划。',
+    '教皇': '可能意味着你需要打破旧有的规则，寻找属于自己的道路。不要盲目追随传统或权威，敢于质疑和探索新的可能性。',
+    '恋人': '你可能正面临一个纠结的选择，或者关系中存在不和谐。认真审视你的价值观，做出真正适合你的决定，而不是逃避。',
+    '战车': '前进的道路上遇到了阻碍。可能是方向错了，或者是方法和时机尚不成熟。重新评估你的策略，不要硬碰硬。',
+    '力量': '感到脆弱或缺乏自信时，记得你的内在力量一直都在。避免用愤怒或极端的方式对待问题，温柔对待自己才能恢复力量。',
+    '隐士': '过多的孤独可能变成了逃避。不要把自己完全封闭起来，适度的社交和外界的反馈也是有价值的。',
+    '命运之轮': '感觉运气不在你这边。当你感觉无力时，专注于你能控制的事物。命运的低谷终将过去，保持耐心。',
+    '正义': '事情的结果可能不尽如人意。反省一下是否有什么因果关系被忽视了。诚实面对自己和他人，才能找回平衡。',
+    '倒吊人': '你的等待和牺牲可能徒劳无功。如果一种方式行不通，换个角度试试。有时候行动比等待更明智。',
+    '死神': '你越是抗拒改变，痛苦越大。放弃已经不适合你的事物，蜕变需要勇气，但新生的你将更加闪耀。',
+    '节制': '生活中某个方面可能失去了平衡。审视你在工作、感情、健康之间的分配，重新找到和谐的节奏。',
+    '恶魔': '好消息是：束缚正在松动。你即将意识到是什么控制了你，并开始挣脱枷锁。直面阴影，才能迎来光明。',
+    '高塔': '改变无可避免，逃避只会让倒塌来得更猛烈。做好心理准备，一次彻底的清理虽然痛苦，却是重建的必经之路。',
+    '星星': '暂时的低落不代表希望不存在。给自己一些时间去疗愈，重拾信心。暗夜之后，星星依然会闪烁。',
+    '月亮': '迷雾正在消散，隐藏的真相即将浮出水面。不要害怕面对现实，清晰的认知会带来释然和解脱。',
+    '太阳': '快乐可能会稍微延迟。保持积极的心态，云层只是暂时的。你仍然值得拥有幸福和成功，稍作等待即可。',
+    '审判': '逃避自省只会让你原地踏步。勇敢面对过去的错误和遗憾，真正的解脱来自于接受并放下。',
+    '世界': '某个目标尚未完成，但已近在咫尺。不要半途而废，最后的坚持会带来圆满的结局。'
+  };
+  return map[card.name] || card.meaning;
+}
+
+// ========== 三牌解读面板 ==========
+function showReadingPanel() {
+  const panel = document.getElementById('readingPanel');
+  const positions = ['过去', '现在', '未来'];
+  let html = '';
+  for (let i = 0; i < 3; i++) {
+    const { card, reversed } = drawnCards[i];
+    html += `
+      <div class="reading-row">
+        <div class="reading-position">${positions[i]}</div>
+        <div class="reading-text">
+          <div class="rn">${card.emoji} ${card.name}${reversed ? ' (逆位)' : ''}</div>
+          <div class="rk">${reversed ? getReversedKeyword(card) : card.keyword}</div>
+          <div class="rm">${reversed ? getReversedMeaning(card) : card.meaning}</div>
+        </div>
+      </div>
+    `;
+  }
+  panel.innerHTML = html;
+  panel.classList.add('show');
+}
+
+// ========== 重置 ==========
+function resetReading() {
+  renderCards();
+}
+
+// ========== 初始化 ==========
+createStars();
+renderCards();
+</script>
+</body>
+</html>
